@@ -9,7 +9,10 @@ async function loadProfile() {
     document.getElementById('pEmail').textContent = emp.email;
     document.getElementById('pDept').textContent = emp.department || '-';
     document.getElementById('pRole').textContent = emp.role;
-    document.getElementById('pJoined').textContent = new Date(emp.created_at).toLocaleDateString();
+    // created_at ab "YYYY-MM-DD HH:MM:SS" string hai (dateStrings: true backend config ki wajah se).
+    // Sirf date part chahiye - space se split karke pehla hissa le rahe hain,
+    // 'new Date()' se parse karne ke bajaye, kyunki ye format sab browsers mein consistently parse nahi hota.
+    document.getElementById('pJoined').textContent = emp.created_at.split(' ')[0];
   } catch (err) {
     alert('Failed to load profile: ' + err.message);
   }

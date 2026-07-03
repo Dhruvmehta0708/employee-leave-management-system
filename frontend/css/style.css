@@ -43,3 +43,31 @@ body {
   border-radius: 8px;
   overflow: hidden;
 }
+
+/* Dark mode overrides - Bootstrap ke data-bs-theme="dark" attribute ke saath kaam karta hai */
+[data-bs-theme="dark"] body {
+  background-color: #121417;
+}
+
+[data-bs-theme="dark"] .stat-card {
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+[data-bs-theme="dark"] .login-card {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+/* Mobile responsiveness - chhoti screens par stat cards aur navbar thoda tight ho jaate hain */
+@media (max-width: 576px) {
+  .stat-card h2 {
+    font-size: 1.5rem;
+  }
+  .login-card {
+    margin: 40px auto;
+    max-width: 90%;
+  }
+  .navbar-brand {
+    font-size: 1rem;
+  }
+}
+
