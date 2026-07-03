@@ -1,0 +1,45 @@
+/* Common styles across pages - Bootstrap handles most, this is just small tweaks */
+
+body {
+  background-color: #f4f6f9;
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
+
+.navbar-brand {
+  font-weight: 600;
+}
+
+.stat-card {
+  border: none;
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.stat-card h2 {
+  font-weight: 700;
+}
+
+.status-badge-pending {
+  background-color: #ffc107;
+  color: #000;
+}
+
+.status-badge-approved {
+  background-color: #198754;
+}
+
+.status-badge-rejected {
+  background-color: #dc3545;
+}
+
+.login-card {
+  max-width: 400px;
+  margin: 80px auto;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.table-responsive {
+  border-radius: 8px;
+  overflow: hidden;
+}
