@@ -4,6 +4,9 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
+const swaggerUi = require('swagger-ui-express');
+const YAML = require('yamljs');
+const path = require('path');
 
 const authRoutes = require('./routes/authRoutes');
 const leaveRoutes = require('./routes/leaveRoutes');
@@ -32,6 +35,11 @@ const loginLimiter = rateLimit({
   max: 10,
   message: { success: false, message: 'Too many login attempts. Please try again after 15 minutes.' }
 });
+
+const swaggerDocument = YAML.load(path.join(__dirname, '../docs/swagger.yaml'));
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+
+
 app.use('/api/auth/login', loginLimiter);
 
 // Routes - har module ka apna base path hai

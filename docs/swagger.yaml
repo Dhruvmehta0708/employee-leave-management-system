@@ -1,0 +1,293 @@
+openapi: 3.0.3
+info:
+  title: Employee Leave Management System API
+  description: REST API for employees to apply for leave and managers to approve/reject requests.
+  version: 1.0.0
+servers:
+  - url: http://localhost:5000/api
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [name, email, password]
+      properties:
+        name: { type: string, example: "Employee One" }
+        email: { type: string, format: email, example: "employee@test.com" }
+        password: { type: string, minLength: 6, example: "Password123" }
+        department: { type: string, example: "Engineering" }
+        role: { type: string, enum: [employee, manager], default: employee }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+    LoginResponse:
+      type: object
+      properties:
+        success: { type: boolean }
+        token: { type: string }
+        user:
+          type: object
+          properties:
+            id: { type: integer }
+            name: { type: string }
+            email: { type: string }
+            role: { type: string }
+    Leave:
+      type: object
+      properties:
+        id: { type: integer }
+        employee_id: { type: integer }
+        leave_type: { type: string, enum: [sick, casual, earned, unpaid] }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+        reason: { type: string }
+        status: { type: string, enum: [pending, approved, rejected] }
+        manager_comments: { type: string }
+    ApplyLeaveRequest:
+      type: object
+      required: [leave_type, start_date, end_date]
+      properties:
+        leave_type: { type: string, enum: [sick, casual, earned, unpaid] }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+        reason: { type: string }
+    ErrorResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: false }
+        message: { type: string }
+
+security:
+  - bearerAuth: []
+
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new employee or manager
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201': { description: Registered successfully }
+        '400': { description: Validation failed, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '409': { description: Email already registered }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login and receive a JWT token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResponse' }
+        '401': { description: Invalid email or password }
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout (client discards token; stateless JWT)
+      responses:
+        '200': { description: Logged out }
+
+  /employees:
+    get:
+      tags: [Employees]
+      summary: List all employees (manager only)
+      responses:
+        '200': { description: List of employees }
+        '403': { description: Access denied for this role }
+
+  /employees/{id}:
+    get:
+      tags: [Employees]
+      summary: Get employee by id (manager, or the employee themself)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Employee detail }
+        '403': { description: Access denied }
+        '404': { description: Employee not found }
+
+  /employees/me:
+    get:
+      tags: [Employees]
+      summary: Get own profile
+      responses:
+        '200': { description: Own profile detail }
+
+  /employees/dashboard:
+    get:
+      tags: [Employees]
+      summary: Get own dashboard stats (total/approved/pending/rejected + recent activity)
+      responses:
+        '200': { description: Dashboard stats }
+
+  /leaves:
+    post:
+      tags: [Leave Management]
+      summary: Apply for leave
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplyLeaveRequest' }
+      responses:
+        '201': { description: Leave request submitted }
+        '400': { description: Validation failed }
+    get:
+      tags: [Leave Management]
+      summary: Get own leaves (supports filtering)
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [pending, approved, rejected] }
+        - name: leave_type
+          in: query
+          schema: { type: string, enum: [sick, casual, earned, unpaid] }
+      responses:
+        '200':
+          description: List of leaves
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  leaves:
+                    type: array
+                    items: { $ref: '#/components/schemas/Leave' }
+
+  /leaves/{id}:
+    get:
+      tags: [Leave Management]
+      summary: Get a single leave by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Leave detail }
+        '403': { description: Access denied }
+        '404': { description: Leave not found }
+    put:
+      tags: [Leave Management]
+      summary: Edit a pending leave
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplyLeaveRequest' }
+      responses:
+        '200': { description: Leave updated }
+        '400': { description: Only pending leaves can be edited }
+    delete:
+      tags: [Leave Management]
+      summary: Cancel a pending leave
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Leave cancelled }
+        '400': { description: Only pending leaves can be cancelled }
+
+  /leaves/{id}/approve:
+    put:
+      tags: [Leave Management]
+      summary: Approve a pending leave (manager only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Leave approved }
+        '403': { description: Access denied for this role }
+
+  /leaves/{id}/reject:
+    put:
+      tags: [Leave Management]
+      summary: Reject a pending leave (manager only, comments required)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [comments]
+              properties:
+                comments: { type: string }
+      responses:
+        '200': { description: Leave rejected }
+        '400': { description: Comments are required }
+
+  /manager/pending-leaves:
+    get:
+      tags: [Manager Operations]
+      summary: Get all pending leave requests company-wide
+      responses:
+        '200': { description: List of pending leaves }
+
+  /manager/employees:
+    get:
+      tags: [Manager Operations]
+      summary: Search employees by name, email, or department
+      parameters:
+        - name: search
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: List of matching employees }
+
+  /manager/employees/{id}/leaves:
+    get:
+      tags: [Manager Operations]
+      summary: Get leave history for a specific employee
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Employee's leave history }
+
+  /manager/dashboard:
+    get:
+      tags: [Manager Operations]
+      summary: Get company-wide dashboard stats
+      responses:
+        '200': { description: Dashboard stats }
